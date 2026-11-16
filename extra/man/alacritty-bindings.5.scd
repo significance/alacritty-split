@@ -624,6 +624,12 @@ On macOS, *Command+Shift+Enter* runs *TogglePaneZoom*, and *Command+Enter* runs
 *ToggleSimpleFullscreen* for instant fullscreen without Spaces. *Command+Control+F*
 continues to run *ToggleFullscreen*.
 
+*GrowPaneLeft* and *GrowPaneRight* move the nearest vertical divider enclosing the
+focused pane one cell left or right, so that side grows; *GrowPaneUp* and
+*GrowPaneDown* do the same for the nearest horizontal divider. They do nothing with
+one pane, while zoomed, or at the minimum pane size. On macOS,
+*Option+Shift+Left/Right/Up/Down* run them, so those keys no longer reach the shell.
+
 All pane actions can be bound on any platform. For example:
 
 ```
