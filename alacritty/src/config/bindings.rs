@@ -186,6 +186,14 @@ pub enum Action {
     FocusPaneRight,
     FocusPaneUp,
     FocusPaneDown,
+    /// Move the focused pane's vertical divider one cell left.
+    GrowPaneLeft,
+    /// Move the focused pane's vertical divider one cell right.
+    GrowPaneRight,
+    /// Move the focused pane's horizontal divider one cell up.
+    GrowPaneUp,
+    /// Move the focused pane's horizontal divider one cell down.
+    GrowPaneDown,
 
     /// Quit Alacritty.
     Quit,
@@ -663,6 +671,10 @@ fn pane_key_bindings() -> Vec<KeyBinding> {
         ArrowRight, ModifiersState::SUPER | ModifiersState::ALT; Action::FocusPaneRight;
         ArrowUp, ModifiersState::SUPER | ModifiersState::ALT; Action::FocusPaneUp;
         ArrowDown, ModifiersState::SUPER | ModifiersState::ALT; Action::FocusPaneDown;
+        ArrowLeft, ModifiersState::ALT | ModifiersState::SHIFT; Action::GrowPaneLeft;
+        ArrowRight, ModifiersState::ALT | ModifiersState::SHIFT; Action::GrowPaneRight;
+        ArrowUp, ModifiersState::ALT | ModifiersState::SHIFT; Action::GrowPaneUp;
+        ArrowDown, ModifiersState::ALT | ModifiersState::SHIFT; Action::GrowPaneDown;
     )
 }
 
@@ -1416,6 +1428,26 @@ mod tests {
                 ModifiersState::SUPER | ModifiersState::ALT,
                 Action::FocusPaneDown,
             ),
+            (
+                Key::Named(NamedKey::ArrowLeft),
+                ModifiersState::ALT | ModifiersState::SHIFT,
+                Action::GrowPaneLeft,
+            ),
+            (
+                Key::Named(NamedKey::ArrowRight),
+                ModifiersState::ALT | ModifiersState::SHIFT,
+                Action::GrowPaneRight,
+            ),
+            (
+                Key::Named(NamedKey::ArrowUp),
+                ModifiersState::ALT | ModifiersState::SHIFT,
+                Action::GrowPaneUp,
+            ),
+            (
+                Key::Named(NamedKey::ArrowDown),
+                ModifiersState::ALT | ModifiersState::SHIFT,
+                Action::GrowPaneDown,
+            ),
         ];
         assert_eq!(bindings.len(), expected.len());
         for (binding, (key, mods, action)) in bindings.iter().zip(expected) {
@@ -1437,6 +1469,10 @@ mod tests {
             "FocusPaneRight",
             "FocusPaneUp",
             "FocusPaneDown",
+            "GrowPaneLeft",
+            "GrowPaneRight",
+            "GrowPaneUp",
+            "GrowPaneDown",
         ] {
             let value = format!("key = \"d\"\naction = \"{name}\"");
             let binding: KeyBinding = toml::from_str(&value).unwrap();

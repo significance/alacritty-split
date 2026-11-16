@@ -44,6 +44,8 @@ pub enum PaneCommand {
     Split(layout::Orientation),
     Close,
     Focus(layout::FocusDirection),
+    /// Move the nearest matching divider one cell so side `direction` grows.
+    Grow(layout::FocusDirection),
 }
 
 /// Process a pane's event run until a window mutation is requested; preserve the rest.

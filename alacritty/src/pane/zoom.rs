@@ -14,6 +14,8 @@ pub fn after_command(
         PaneCommand::ToggleZoom if pane_count > 1 => Some(focused),
         PaneCommand::ToggleZoom => None,
         PaneCommand::Split(_) | PaneCommand::Close | PaneCommand::Focus(_) => None,
+        // Zoomed panes have no visible dividers; growing is a no-op that keeps zoom.
+        PaneCommand::Grow(_) => zoomed,
     }
 }
 

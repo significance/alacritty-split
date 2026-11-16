@@ -33,7 +33,7 @@ use crate::event::{ActionContext, Event, EventProxy, Mouse, TouchPurpose};
 use crate::logging::LOG_TARGET_IPC_CONFIG;
 use crate::message_bar::{Message, MessageBuffer};
 use crate::pane::geometry::{PaneRect, hit_test};
-use crate::pane::layout::{Layout, LayoutGeometry, Orientation};
+use crate::pane::layout::{FocusDirection, Layout, LayoutGeometry, Orientation};
 use crate::pane::pointer::{ButtonAction, PointerState};
 use crate::pane::{Pane, PaneCommand, PaneId, event_target, zoom};
 use crate::scheduler::{Scheduler, TimerId, Topic};
@@ -257,6 +257,27 @@ impl WindowContext {
                     self.focus_pane(id, scheduler);
                 }
             },
+            PaneCommand::Grow(direction) => self.grow_pane(direction),
+        }
+    }
+
+    /// Move the focused pane's nearest matching divider by one cell; silent when impossible.
+    fn grow_pane(&mut self, direction: FocusDirection) {
+        if self.zoomed.is_some() || self.panes.len() < 2 {
+            return;
+        }
+        let (cell_width, cell_height) = self.display.cell_size();
+        let (orientation, step, sign) = match direction {
+            FocusDirection::Left => (Orientation::Vertical, cell_width, -1),
+            FocusDirection::Right => (Orientation::Vertical, cell_width, 1),
+            FocusDirection::Up => (Orientation::Horizontal, cell_height, -1),
+            FocusDirection::Down => (Orientation::Horizontal, cell_height, 1),
+        };
+        let Some(path) = self.layout.enclosing_split(self.focused, orientation) else { return };
+        let delta = sign * (step.round() as i32).max(1);
+        let params = self.valid_layout_params();
+        if let Ok(Some(_)) = self.layout.nudge_split(&path, delta, params) {
+            self.refresh_pane_sizes();
         }
     }
 

@@ -374,6 +374,10 @@ impl<T: EventListener> Execute<T> for Action {
             Action::FocusPaneRight => ctx.pane_command(PaneCommand::Focus(FocusDirection::Right)),
             Action::FocusPaneUp => ctx.pane_command(PaneCommand::Focus(FocusDirection::Up)),
             Action::FocusPaneDown => ctx.pane_command(PaneCommand::Focus(FocusDirection::Down)),
+            Action::GrowPaneLeft => ctx.pane_command(PaneCommand::Grow(FocusDirection::Left)),
+            Action::GrowPaneRight => ctx.pane_command(PaneCommand::Grow(FocusDirection::Right)),
+            Action::GrowPaneUp => ctx.pane_command(PaneCommand::Grow(FocusDirection::Up)),
+            Action::GrowPaneDown => ctx.pane_command(PaneCommand::Grow(FocusDirection::Down)),
             Action::Quit => {
                 ctx.window().hold = false;
                 ctx.terminal_mut().exit();

@@ -239,6 +239,66 @@ impl Layout {
         Ok(geometry)
     }
 
+    /// Path of the nearest ancestor split of `pane` with `orientation`, if any.
+    pub fn enclosing_split(&self, pane: PaneId, orientation: Orientation) -> Option<SplitPath> {
+        let mut path = Vec::new();
+        let mut found = None;
+        let mut node = self;
+        loop {
+            match node {
+                Self::Leaf(id) => return (*id == pane).then_some(found?),
+                Self::Split { orientation: split, first, second, .. } => {
+                    if *split == orientation {
+                        found = Some(SplitPath(path.clone()));
+                    }
+                    let (child, next) = if first.contains(pane) {
+                        (Child::First, first)
+                    } else {
+                        (Child::Second, second)
+                    };
+                    path.push(child);
+                    node = next;
+                },
+            }
+        }
+    }
+
+    /// Move a divider by `delta` pixels (negative = left/up), clamped like a pointer drag.
+    ///
+    /// Returns `Ok(None)` when the clamp leaves the geometry unchanged.
+    pub fn nudge_split(
+        &mut self,
+        path: &SplitPath,
+        delta: i32,
+        params: LayoutParams,
+    ) -> Result<Option<LayoutGeometry>, LayoutError> {
+        let before = self.geometry(params)?;
+        let divider = before
+            .dividers
+            .iter()
+            .find(|divider| divider.path == *path)
+            .ok_or(LayoutError::MissingSplit)?;
+        let current = match divider.orientation {
+            Orientation::Vertical => divider.rect.x,
+            Orientation::Horizontal => divider.rect.y,
+        };
+        let position = current.saturating_add_signed(delta);
+        let mut candidate = self.clone();
+        let after = candidate.drag_split(path, position, params)?;
+        if after == before {
+            return Ok(None);
+        }
+        *self = candidate;
+        Ok(Some(after))
+    }
+
+    fn contains(&self, pane: PaneId) -> bool {
+        match self {
+            Self::Leaf(id) => *id == pane,
+            Self::Split { first, second, .. } => first.contains(pane) || second.contains(pane),
+        }
+    }
+
     /// Minimum physical bounds required by every leaf and divider.
     pub fn minimum(&self, params: LayoutParams) -> Result<MinSize, LayoutError> {
         if params.minimum.width == 0 || params.minimum.height == 0 {
@@ -975,6 +1035,71 @@ mod tests {
         assert!(
             successes.iter().all(|&count| count > 50),
             "insufficient operation coverage: {successes:?}"
+        );
+    }
+
+    #[test]
+    fn enclosing_split_picks_nearest_matching_ancestor() {
+        let p = params(300, 200);
+        let mut tree = Layout::Leaf(PaneId(0));
+        split(&mut tree, 0, 1, Orientation::Vertical, p);
+        split(&mut tree, 1, 2, Orientation::Horizontal, p);
+        split(&mut tree, 2, 3, Orientation::Vertical, p);
+        let inner = SplitPath(vec![Child::Second, Child::Second]);
+        assert_eq!(tree.enclosing_split(PaneId(3), Orientation::Vertical), Some(inner));
+        assert_eq!(
+            tree.enclosing_split(PaneId(3), Orientation::Horizontal),
+            Some(SplitPath(vec![Child::Second]))
+        );
+        assert_eq!(
+            tree.enclosing_split(PaneId(0), Orientation::Vertical),
+            Some(SplitPath(Vec::new()))
+        );
+        assert_eq!(tree.enclosing_split(PaneId(0), Orientation::Horizontal), None);
+        assert_eq!(tree.enclosing_split(PaneId(9), Orientation::Vertical), None);
+        assert_eq!(Layout::Leaf(PaneId(0)).enclosing_split(PaneId(0), Orientation::Vertical), None);
+    }
+
+    #[test]
+    fn nudge_moves_one_divider_and_leaves_the_rest_untouched() {
+        let p = params(300, 200);
+        let mut tree = Layout::Leaf(PaneId(0));
+        split(&mut tree, 0, 1, Orientation::Vertical, p);
+        split(&mut tree, 1, 2, Orientation::Horizontal, p);
+        let before = tree.geometry(p).unwrap();
+        let root = SplitPath(Vec::new());
+        let after = tree.nudge_split(&root, -10, p).unwrap().unwrap();
+        assert_eq!(after.panes[&PaneId(0)].width, before.panes[&PaneId(0)].width - 10);
+        assert_eq!(after.panes[&PaneId(1)].width, before.panes[&PaneId(1)].width + 10);
+        // The nested horizontal split keeps its heights.
+        assert_eq!(after.panes[&PaneId(1)].height, before.panes[&PaneId(1)].height);
+        assert_eq!(after.panes[&PaneId(2)].height, before.panes[&PaneId(2)].height);
+        assert_partition(&after, p);
+
+        let inner = SplitPath(vec![Child::Second]);
+        let after = tree.nudge_split(&inner, 7, p).unwrap().unwrap();
+        assert_eq!(after.panes[&PaneId(1)].height, before.panes[&PaneId(1)].height + 7);
+        assert_eq!(after.panes[&PaneId(0)].width, before.panes[&PaneId(0)].width - 10);
+        assert_partition(&after, p);
+    }
+
+    #[test]
+    fn nudge_clamps_at_both_minima_and_reports_no_change() {
+        let p = params(300, 200);
+        let mut tree = Layout::Leaf(PaneId(0));
+        split(&mut tree, 0, 1, Orientation::Vertical, p);
+        let root = SplitPath(Vec::new());
+        let left = tree.nudge_split(&root, -1000, p).unwrap().unwrap();
+        assert_eq!(left.panes[&PaneId(0)].width, p.minimum.width);
+        let snapshot = tree.clone();
+        assert_eq!(tree.nudge_split(&root, -1, p).unwrap(), None);
+        assert_eq!(tree, snapshot);
+        let right = tree.nudge_split(&root, 1000, p).unwrap().unwrap();
+        assert_eq!(right.panes[&PaneId(1)].width, p.minimum.width);
+        assert_eq!(tree.nudge_split(&root, 1, p).unwrap(), None);
+        assert_eq!(
+            tree.nudge_split(&SplitPath(vec![Child::First]), 1, p),
+            Err(LayoutError::MissingSplit)
         );
     }
 }
