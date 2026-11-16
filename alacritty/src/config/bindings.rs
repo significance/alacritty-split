@@ -649,7 +649,7 @@ fn macos_key_bindings() -> Vec<KeyBinding> {
 fn pane_key_bindings() -> Vec<KeyBinding> {
     bindings!(
         KeyBinding;
-        Enter, ModifiersState::SUPER; Action::ToggleSimpleFullscreen;
+        Enter, ModifiersState::SUPER; Action::ToggleFullscreen;
         Enter, ModifiersState::SUPER | ModifiersState::SHIFT; Action::TogglePaneZoom;
         "w", ModifiersState::SUPER; Action::ClosePane;
         "d", ModifiersState::SUPER; Action::SplitVertical;
@@ -1378,7 +1378,7 @@ mod tests {
     fn macos_pane_bindings_match_requested_shortcuts() {
         let bindings = pane_key_bindings();
         let expected = [
-            (Key::Named(NamedKey::Enter), ModifiersState::SUPER, Action::ToggleSimpleFullscreen),
+            (Key::Named(NamedKey::Enter), ModifiersState::SUPER, Action::ToggleFullscreen),
             (
                 Key::Named(NamedKey::Enter),
                 ModifiersState::SUPER | ModifiersState::SHIFT,

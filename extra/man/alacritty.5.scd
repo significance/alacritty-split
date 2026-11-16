@@ -155,7 +155,10 @@ This section documents the *[window]* table of the configuration file.
 	*SimpleFullscreen* _(macOS only)_
 		Same as _Fullscreen_, but you can stack windows on top.
 
-	Default: _"Windowed"_
+	Only the first window of a process uses this mode on macOS; later windows open
+	windowed so macOS can tab them into it.
+
+	Default: _"Fullscreen"_ (this fork; upstream Alacritty defaults to _"Windowed"_)
 
 *title* = _"<string>"_
 
