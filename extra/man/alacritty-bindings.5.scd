@@ -96,7 +96,7 @@ Bind these keys to *ReceiveChar* to restore upstream behavior; Shift bindings re
 |  _"Escape"_
 :[
 :  _"Vi|~Search"_
-:  _"ClearSelection"_
+:  _"Escape"_
 |  _"I"_
 :[
 :  _"Vi|~Search"_
@@ -339,6 +339,10 @@ Bind these keys to *ReceiveChar* to restore upstream behavior; Shift bindings re
 Without a selection it does nothing. Default *y* uses *Yank*; *Shift+Y* first selects
 to the end of the line. To keep vi mode after copying, bind *y* to *Copy* and
 *ClearSelection* instead. *Copy* itself retains its existing behavior.
+
+*Escape* (vi action) clears the selection; with no selection it leaves vi mode, so a
+vim-style double *Escape* gets back to the shell. Bind *Escape* to *ClearSelection* to
+restore the upstream behavior.
 
 ## Search Mode
 

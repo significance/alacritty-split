@@ -324,6 +324,8 @@ impl Display for Action {
 pub enum ViAction {
     /// Copy a nonempty selection, clear it and leave vi mode.
     Yank,
+    /// Clear the selection, or leave vi mode when there is none (vim-like Esc).
+    Escape,
     /// Toggle normal vi selection.
     ToggleNormalSelection,
     /// Toggle line vi selection.
@@ -491,7 +493,7 @@ pub fn default_key_bindings() -> Vec<KeyBinding> {
         // Vi mode.
         Space, ModifiersState::SHIFT | ModifiersState::CONTROL, ~BindingMode::SEARCH; Action::ToggleViMode;
         Space, ModifiersState::SHIFT | ModifiersState::CONTROL, +BindingMode::VI, ~BindingMode::SEARCH; Action::ScrollToBottom;
-        Escape,                             +BindingMode::VI, ~BindingMode::SEARCH; Action::ClearSelection;
+        Escape,                             +BindingMode::VI, ~BindingMode::SEARCH; ViAction::Escape;
         "i",                                +BindingMode::VI, ~BindingMode::SEARCH; Action::ToggleViMode;
         "i",                                +BindingMode::VI, ~BindingMode::SEARCH; Action::ScrollToBottom;
         "c",      ModifiersState::CONTROL,  +BindingMode::VI, ~BindingMode::SEARCH; Action::ToggleViMode;
@@ -1381,6 +1383,23 @@ mod tests {
                 &trigger
             )));
         }
+    }
+
+    #[test]
+    fn vi_escape_is_the_only_vi_escape_binding_and_deserializes() {
+        let trigger =
+            BindingKey::Keycode { key: Key::Named(NamedKey::Escape), location: KeyLocation::Any };
+        let actions: Vec<_> = default_key_bindings()
+            .iter()
+            .filter(|binding| {
+                binding.is_triggered_by(BindingMode::VI, ModifiersState::empty(), &trigger)
+            })
+            .map(|binding| binding.action.clone())
+            .collect();
+        assert_eq!(actions, vec![Action::Vi(ViAction::Escape)]);
+        let binding: KeyBinding =
+            toml::from_str("key = \"Escape\"\nmode = \"Vi\"\naction = \"Escape\"").unwrap();
+        assert_eq!(binding.action, Action::Vi(ViAction::Escape));
     }
 
     #[test]

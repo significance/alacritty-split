@@ -31,6 +31,7 @@ Notable changes to the `alacritty_terminal` crate are documented in its
 - Default `window.padding` is now `{ x = 6, y = 4 }` instead of `{ x = 0, y = 0 }`
 - Bare PageUp/PageDown scroll the primary screen outside search; Shift variants remain
 - Vi-mode y/Shift+Y use `Yank` to copy, clear selection and leave vi mode
+- Vi-mode Esc clears the selection, or leaves vi mode when there is none (`ViAction::Escape`)
 - Disable cell-size window resize increments while split; restore for the last pane
 - Default `window.startup_mode` is now `Fullscreen` (first window only on macOS); Cmd+Enter toggles native fullscreen instead of simple fullscreen
 - macOS Cmd+Q and the Quit menu item ask for confirmation (`window.confirm_quit`, default true); new `QuitApplication` action
