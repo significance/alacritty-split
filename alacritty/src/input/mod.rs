@@ -209,6 +209,13 @@ impl<T: EventListener> Execute<T> for Action {
                 ctx.clear_selection();
                 ctx.toggle_vi_mode();
             },
+            Action::Vi(ViAction::Escape) => {
+                if ctx.terminal().selection.is_some() {
+                    ctx.clear_selection();
+                } else {
+                    ctx.toggle_vi_mode();
+                }
+            },
             Action::Vi(ViAction::ToggleNormalSelection) => {
                 Self::toggle_selection(ctx, SelectionType::Simple);
             },
@@ -1416,6 +1423,22 @@ mod tests {
             assert_eq!(ctx.copied, None);
             assert!(ctx.terminal.mode().contains(TermMode::VI));
             assert!(ctx.terminal.selection.is_some());
+        });
+    }
+
+    #[test]
+    fn vi_escape_clears_selection_first_then_leaves_vi_mode() {
+        with_yank_context(|ctx| {
+            ctx.terminal.selection = Some(Selection::new(
+                SelectionType::Simple,
+                Point::new(Line(0), Column(0)),
+                Side::Left,
+            ));
+            Action::Vi(ViAction::Escape).execute(ctx);
+            assert!(ctx.terminal.selection.is_none());
+            assert!(ctx.terminal.mode().contains(TermMode::VI));
+            Action::Vi(ViAction::Escape).execute(ctx);
+            assert!(!ctx.terminal.mode().contains(TermMode::VI));
         });
     }
 
