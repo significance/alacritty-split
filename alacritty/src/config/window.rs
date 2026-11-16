@@ -173,9 +173,10 @@ impl Default for Identity {
 
 #[derive(ConfigDeserialize, Serialize, Default, Debug, Copy, Clone, PartialEq, Eq)]
 pub enum StartupMode {
-    #[default]
     Windowed,
     Maximized,
+    /// Fork default: native macOS fullscreen Space (upstream defaults to `Windowed`).
+    #[default]
     Fullscreen,
     SimpleFullscreen,
 }
@@ -337,5 +338,14 @@ mod tests {
         assert_eq!(config.padding(2.), (12., 8.));
         let parsed: WindowConfig = toml::from_str("padding = { x = 0, y = 0 }").unwrap();
         assert_eq!(parsed.padding(1.), (0., 0.));
+    }
+
+    #[test]
+    fn default_startup_mode_is_native_fullscreen() {
+        let config = WindowConfig::default();
+        assert_eq!(config.startup_mode, StartupMode::Fullscreen);
+        assert_eq!(config.fullscreen(), Some(Fullscreen::Borderless(None)));
+        let parsed: WindowConfig = toml::from_str("startup_mode = \"Windowed\"").unwrap();
+        assert_eq!(parsed.fullscreen(), None);
     }
 }

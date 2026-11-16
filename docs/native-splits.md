@@ -11,7 +11,7 @@ selection and search state.
 | Cmd+Option+arrow | Focus the neighboring pane |
 | Cmd+W | Close the focused pane; the last pane closes its window |
 | Cmd+Shift+Enter | Zoom the focused pane; press again to restore tiling |
-| Cmd+Enter | Toggle instant fullscreen without macOS Spaces |
+| Cmd+Enter | Toggle native macOS fullscreen (its own Space) |
 
 Zoom fills the layout with the focused pane while preserving the tiling and split ratios.
 Hidden shells keep running at their existing sizes until tiling is restored. The zoomed

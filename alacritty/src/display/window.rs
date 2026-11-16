@@ -125,6 +125,10 @@ pub struct Window {
     ime_inhibitor: ImeInhibitor,
 }
 
+/// Whether the next window created is the process's first one.
+#[cfg(target_os = "macos")]
+static FIRST_WINDOW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
 impl Window {
     /// Create a new window.
     ///
@@ -139,6 +143,21 @@ impl Window {
         x11_visual: Option<X11VisualInfo>,
     ) -> Result<Window> {
         let identity = identity.clone();
+
+        // `startup_mode` applies to the first window only. Later windows (Cmd+N, Cmd+T, IPC) open
+        // windowed so macOS can tab them into an existing fullscreen Space instead of creating a
+        // new Space per window.
+        #[cfg(target_os = "macos")]
+        let fullscreen = if FIRST_WINDOW.swap(false, std::sync::atomic::Ordering::Relaxed)
+            && options.window_tabbing_id.is_none()
+        {
+            config.window.fullscreen()
+        } else {
+            None
+        };
+        #[cfg(not(target_os = "macos"))]
+        let fullscreen = config.window.fullscreen();
+
         let mut window_attributes = Window::get_platform_window(
             &identity,
             &config.window,
@@ -181,7 +200,7 @@ impl Window {
             .with_transparent(true)
             .with_blur(config.window.blur)
             .with_maximized(config.window.maximized())
-            .with_fullscreen(config.window.fullscreen())
+            .with_fullscreen(fullscreen)
             .with_window_level(config.window.level.into());
 
         let window = event_loop.create_window(window_attributes)?;
