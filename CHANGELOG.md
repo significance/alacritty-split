@@ -32,10 +32,9 @@ Notable changes to the `alacritty_terminal` crate are documented in its
 - Bare PageUp/PageDown scroll the primary screen outside search; Shift variants remain
 - Vi-mode y/Shift+Y use `Yank` to copy, clear selection and leave vi mode
 - Disable cell-size window resize increments while split; restore for the last pane
+- Reverted: macOS Cmd+N and IPC create-window follow the system tabbing preference again (Phase 8 removed)
 
 ### Fixed
-
-- macOS Cmd+N and IPC create-window opening tabs under the system auto-tabbing preference
 
 - Spurious "Failed to set new owner of XCB selection" warnings on X11
 - Lacking permissions to launch software sending Apple events

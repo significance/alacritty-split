@@ -1,5 +1,9 @@
 # Native splits: Phase 8 separate macOS windows
 
+> **Reverted in Phase 14.** The tabbing-mode calls described below were removed; macOS's
+> "Prefer tabs when opening documents" preference decides again. Only the test-visible
+> binding table and the Cmd+N / Cmd+T pin test remain.
+
 Initial windows, Cmd+N and IPC create-window requests without a tabbing identifier
 now set NSWindowTabbingMode::Disallowed before the window is first shown. Immediately
 after set_visible(true), they restore Automatic so later Cmd+T tabs can join them.
