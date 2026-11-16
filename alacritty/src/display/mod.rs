@@ -737,6 +737,11 @@ impl Display {
         if let Some(dimensions) = pending_update.dimensions() {
             if dimensions != self.window_size {
                 self.window_size = dimensions;
+                // Phase 10: the GL surface follows the window, not one pane's grid. Before, the
+                // surface was only resized when some pane's `size_info` changed, so a window
+                // resize that left every pane's size unchanged (e.g. while clamped) could keep
+                // a stale surface that macOS scales and anchors to the old frame.
+                self.pending_renderer_update.get_or_insert(Default::default()).resize = true;
             }
         }
         invalidate
@@ -1911,6 +1916,45 @@ fn layout_params(
 #[cfg(test)]
 mod pane_size_tests {
     use super::*;
+
+    #[test]
+    fn dragged_quarter_divider_keeps_its_fraction_across_window_resizes() {
+        use crate::pane::PaneId;
+        use crate::pane::layout::{Layout, Orientation, SplitPath};
+
+        let cell = (16., 32.);
+        let padding = (13., 9.);
+        let start = layout_params(PhysicalSize::new(1600, 1200), cell, padding, 0, 2);
+        for orientation in [Orientation::Vertical, Orientation::Horizontal] {
+            let mut tree = Layout::Leaf(PaneId(0));
+            tree.split(PaneId(0), PaneId(1), orientation, start).unwrap();
+            let extent = |params: LayoutParams| match orientation {
+                Orientation::Vertical => params.bounds.width,
+                Orientation::Horizontal => params.bounds.height,
+            };
+            let quarter = (extent(start) - 2) / 4;
+            tree.drag_split(&SplitPath(Vec::new()), quarter, start).unwrap();
+
+            for (width, height, lines) in
+                [(1900, 1350, 0), (2400, 1500, 0), (1000, 900, 0), (1600, 1200, 2), (3000, 600, 1)]
+            {
+                let params =
+                    layout_params(PhysicalSize::new(width, height), cell, padding, lines, 2);
+                let geometry = tree.geometry(params).unwrap();
+                let divider = &geometry.dividers[0];
+                let (position, available) = match orientation {
+                    Orientation::Vertical => (divider.rect.x, params.bounds.width - 2),
+                    Orientation::Horizontal => (divider.rect.y, params.bounds.height - 2),
+                };
+                let expected = available / 4;
+                assert!(
+                    position.abs_diff(expected) <= 1,
+                    "{orientation:?} {width}x{height}+{lines}: divider at {position}, expected \
+                     {expected}"
+                );
+            }
+        }
+    }
 
     /// The fork defaults `window.padding` to 6x4; these tests measure pane-level padding only.
     fn unpadded_config() -> UiConfig {

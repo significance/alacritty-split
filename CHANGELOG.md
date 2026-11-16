@@ -32,6 +32,7 @@ Notable changes to the `alacritty_terminal` crate are documented in its
 - Bare PageUp/PageDown scroll the primary screen outside search; Shift variants remain
 - Vi-mode y/Shift+Y use `Yank` to copy, clear selection and leave vi mode
 - Disable cell-size window resize increments while split; restore for the last pane
+- GL surface resizes on every window size change; divider drags cancel on resize or focus loss
 
 ### Fixed
 
