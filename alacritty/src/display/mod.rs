@@ -479,6 +479,11 @@ impl PaneView {
 }
 
 impl Display {
+    /// Shared cell size in physical pixels.
+    pub fn cell_size(&self) -> (f32, f32) {
+        self.cell_size
+    }
+
     pub fn new(
         window: Window,
         gl_context: NotCurrentContext,

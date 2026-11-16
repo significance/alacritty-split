@@ -629,6 +629,12 @@ bindings run. That item runs the same confirmation as *QuitApplication* (see
 *window.confirm_quit* in *alacritty*(5)); the *Command+Q* binding below only applies
 where the menu does not intercept it.
 
+*GrowPaneLeft* and *GrowPaneRight* move the nearest vertical divider enclosing the
+focused pane one cell left or right, so that side grows; *GrowPaneUp* and
+*GrowPaneDown* do the same for the nearest horizontal divider. They do nothing with
+one pane, while zoomed, or at the minimum pane size. On macOS,
+*Option+Shift+Left/Right/Up/Down* run them, so those keys no longer reach the shell.
+
 All pane actions can be bound on any platform. For example:
 
 ```
