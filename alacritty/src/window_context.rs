@@ -11,7 +11,7 @@ use glutin::config::Config as GlutinConfig;
 use glutin::display::GetGlDisplay;
 #[cfg(all(feature = "x11", not(any(target_os = "macos", windows))))]
 use glutin::platform::x11::X11GlConfigExt;
-use log::{error, warn};
+use log::{error, trace, warn};
 use winit::dpi::{PhysicalPosition, PhysicalSize};
 use winit::event::{ElementState, Event as WinitEvent, Modifiers, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoopProxy};
@@ -803,6 +803,15 @@ impl WindowContext {
                 // Continue to process all pending events.
             },
             event => {
+                // Phase 10: a divider drag must never outlive a window resize or focus loss;
+                // otherwise every later `CursorMoved` pins the divider to the pointer.
+                if let WinitEvent::WindowEvent {
+                    event: WindowEvent::Resized(_) | WindowEvent::Focused(false),
+                    ..
+                } = &event
+                {
+                    self.pointer.drag = None;
+                }
                 self.event_queue.push(event);
                 return;
             },
@@ -1042,6 +1051,14 @@ impl WindowContext {
             Ok(geometry) => self.geometry = geometry,
             Err(error) => warn!("Cannot update pane geometry: {error:?}"),
         }
+        trace!(
+            "Pane geometry: window {:?}, bounds {:?}, layout {:?}, panes {:?}, dividers {:?}",
+            self.display.window_size,
+            params.bounds,
+            self.layout,
+            self.geometry.panes,
+            self.geometry.dividers.iter().map(|divider| divider.rect).collect::<Vec<_>>(),
+        );
         if clipped {
             self.display.resize_clipped_surface();
         }

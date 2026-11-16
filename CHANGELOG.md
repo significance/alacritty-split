@@ -36,6 +36,7 @@ Notable changes to the `alacritty_terminal` crate are documented in its
 - macOS Cmd+Q and the Quit menu item ask for confirmation (`window.confirm_quit`, default true); new `QuitApplication` action
 - Reverted: macOS Cmd+N and IPC create-window follow the system tabbing preference again (Phase 8 removed)
 - `GrowPane{Left,Right,Up,Down}` move a divider one cell; macOS Opt+Shift+Arrow
+- GL surface resizes on every window size change; divider drags cancel on resize or focus loss
 
 ### Fixed
 
