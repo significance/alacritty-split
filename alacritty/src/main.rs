@@ -44,6 +44,7 @@ mod pane;
 mod panic;
 #[cfg(unix)]
 mod polling;
+mod quit_confirm;
 mod renderer;
 mod scheduler;
 mod string;

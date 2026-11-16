@@ -27,6 +27,9 @@ pub struct WindowConfig {
     /// Startup mode.
     pub startup_mode: StartupMode,
 
+    /// Ask before quitting the application (fork default: true).
+    pub confirm_quit: bool,
+
     /// XEmbed parent.
     #[config(skip)]
     #[serde(skip_serializing)]
@@ -81,6 +84,7 @@ impl Default for WindowConfig {
             dimensions: Default::default(),
             decorations: Default::default(),
             startup_mode: Default::default(),
+            confirm_quit: true,
             dynamic_padding: Default::default(),
             resize_increments: Default::default(),
             decorations_theme_variant: Default::default(),
@@ -347,5 +351,12 @@ mod tests {
         assert_eq!(config.fullscreen(), Some(Fullscreen::Borderless(None)));
         let parsed: WindowConfig = toml::from_str("startup_mode = \"Windowed\"").unwrap();
         assert_eq!(parsed.fullscreen(), None);
+    }
+
+    #[test]
+    fn default_confirm_quit_is_on() {
+        assert!(WindowConfig::default().confirm_quit);
+        let parsed: WindowConfig = toml::from_str("confirm_quit = false").unwrap();
+        assert!(!parsed.confirm_quit);
     }
 }

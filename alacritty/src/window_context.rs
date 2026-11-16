@@ -31,7 +31,7 @@ use crate::display::{Display, PaneView};
 use crate::event::{ActionContext, Event, EventProxy, Mouse, TouchPurpose};
 #[cfg(unix)]
 use crate::logging::LOG_TARGET_IPC_CONFIG;
-use crate::message_bar::MessageBuffer;
+use crate::message_bar::{Message, MessageBuffer};
 use crate::pane::geometry::{PaneRect, hit_test};
 use crate::pane::layout::{Layout, LayoutGeometry, Orientation};
 use crate::pane::pointer::{ButtonAction, PointerState};
@@ -943,6 +943,33 @@ impl WindowContext {
     /// ID of this terminal context.
     pub fn id(&self) -> WindowId {
         self.display.window.id()
+    }
+
+    /// Whether the native window has keyboard focus.
+    pub fn is_focused(&self) -> bool {
+        self.window_focused
+    }
+
+    /// Show a message in this window's message bar.
+    pub fn show_message(&mut self, message: Message) {
+        if !self.message_buffer.is_queued(&message) {
+            self.message_buffer.push(message);
+        }
+        self.mark_message_bar_dirty();
+    }
+
+    /// Remove every message with `target` from this window's message bar.
+    pub fn remove_message_target(&mut self, target: &str) {
+        self.message_buffer.remove_target(target);
+        self.mark_message_bar_dirty();
+    }
+
+    fn mark_message_bar_dirty(&mut self) {
+        self.display.pending_update.dirty = true;
+        self.dirty = true;
+        if self.display.window.has_frame {
+            self.display.window.request_redraw();
+        }
     }
 
     /// Preserve original single-pane output paths; give additional panes distinct directories.

@@ -621,8 +621,13 @@ at their existing sizes. Split, close and directional focus actions leave zoom f
 The zoomed pane retains its padding and focused edge, without dividers.
 
 On macOS, *Command+Shift+Enter* runs *TogglePaneZoom*, and *Command+Enter* runs
-*ToggleSimpleFullscreen* for instant fullscreen without Spaces. *Command+Control+F*
-continues to run *ToggleFullscreen*.
+*ToggleFullscreen* (native fullscreen in its own Space), as does *Command+Control+F*.
+*ToggleSimpleFullscreen* has no default binding.
+
+On macOS, *Command+Q* is claimed by the application menu's Quit item before key
+bindings run. That item runs the same confirmation as *QuitApplication* (see
+*window.confirm_quit* in *alacritty*(5)); the *Command+Q* binding below only applies
+where the menu does not intercept it.
 
 All pane actions can be bound on any platform. For example:
 

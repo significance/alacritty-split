@@ -142,6 +142,15 @@ This section documents the *[window]* table of the configuration file.
 
 	Default: _false_
 
+*confirm_quit* = _true_ | _false_
+
+	Ask before quitting the application. When _true_, *Command+Q* on macOS (and
+	*QuitApplication* everywhere) shows a prompt in the message bar of the focused
+	window; a second request within 3 seconds quits. Esc, the close button or the
+	timeout cancels.
+
+	Default: _true_ (this fork; upstream Alacritty quits immediately)
+
 *startup_mode* = _"Windowed"_ | _"Maximized"_ | _"Fullscreen"_ | _"SimpleFullscreen"_
 
 	Startup mode (changes require restart)
@@ -884,7 +893,10 @@ _https://docs.rs/winit/latest/winit/keyboard/enum.Key.html#variant.Dead_
 		*Minimize*
 			Minimize the Alacritty window.
 		*Quit*
-			Quit Alacritty.
+			Close the focused terminal.
+		*QuitApplication*
+			Quit the whole application, asking first when *window.confirm_quit* is
+			set: a second request within 3 seconds quits, Esc or the timeout cancels.
 		*ClearLogNotice*
 			Clear warning and error notices.
 		*SpawnNewInstance*

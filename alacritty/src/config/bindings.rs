@@ -190,6 +190,9 @@ pub enum Action {
     /// Quit Alacritty.
     Quit,
 
+    /// Quit the whole application, asking first when `window.confirm_quit` is set.
+    QuitApplication,
+
     /// Clear warning and error notices.
     ClearLogNotice,
 
@@ -634,6 +637,8 @@ fn macos_key_bindings() -> Vec<KeyBinding> {
         "h",    ModifiersState::SUPER;                                         Action::Hide;
         "h",    ModifiersState::SUPER   | ModifiersState::ALT;                 Action::HideOtherApplications;
         "m",    ModifiersState::SUPER;                                         Action::Minimize;
+        // The application menu's Quit item claims Cmd+Q first and routes it through the quit
+        // confirmation (`macos::quit_menu`); this binding only fires without that menu.
         "q",    ModifiersState::SUPER;                                         Action::Quit;
         "f",    ModifiersState::SUPER, ~BindingMode::SEARCH;                   Action::SearchForward;
         "b",    ModifiersState::SUPER, ~BindingMode::SEARCH;                   Action::SearchBackward;

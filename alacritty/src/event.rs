@@ -59,10 +59,11 @@ use crate::display::window::{ImeInhibitor, Window};
 use crate::display::{Display, PaneView, Preedit, SizeInfo};
 use crate::input::{self, ActionContext as _, FONT_SIZE_STEP};
 use crate::logging::{LOG_TARGET_CONFIG, LOG_TARGET_WINIT};
-use crate::message_bar::{Message, MessageBuffer};
+use crate::message_bar::{Message, MessageBuffer, MessageType};
 use crate::pane::{PaneCommand, PaneId};
 #[cfg(unix)]
 use crate::polling::ipc::{self, SocketReply};
+use crate::quit_confirm::{QUIT_CONFIRM_TARGET, QUIT_CONFIRM_TIMEOUT, QuitConfirm, QuitDecision};
 use crate::scheduler::{Scheduler, TimerId, Topic};
 use crate::window_context::WindowContext;
 
@@ -99,6 +100,12 @@ pub struct Processor {
     global_ipc_options: ParsedOptions,
     cli_options: CliOptions,
     config: Rc<UiConfig>,
+    quit_confirm: QuitConfirm,
+    /// Window showing the quit confirmation prompt.
+    quit_prompt: Option<WindowId>,
+    /// Target of the retargeted Quit menu item; `NSMenuItem` only holds it weakly.
+    #[cfg(target_os = "macos")]
+    quit_target: Option<objc2::rc::Retained<crate::macos::quit_menu::QuitTarget>>,
 }
 
 impl Processor {
@@ -142,6 +149,10 @@ impl Processor {
             #[cfg(unix)]
             global_ipc_options: Default::default(),
             config_monitor,
+            quit_confirm: Default::default(),
+            quit_prompt: None,
+            #[cfg(target_os = "macos")]
+            quit_target: None,
         }
     }
 
@@ -164,7 +175,67 @@ impl Processor {
         self.gl_config = Some(window_context.display.gl_context().config());
         self.windows.insert(window_context.id(), window_context);
 
+        // winit has built the application menu by now; route its Quit item through us.
+        #[cfg(target_os = "macos")]
+        if self.quit_target.is_none() {
+            self.quit_target = crate::macos::quit_menu::install(self.proxy.clone());
+        }
+
         Ok(())
+    }
+
+    /// Quit, or arm the confirmation prompt when `window.confirm_quit` is set.
+    fn request_quit(&mut self, event_loop: &ActiveEventLoop) {
+        if !self.config.window.confirm_quit {
+            event_loop.exit();
+            return;
+        }
+
+        // A prompt dismissed with Esc or its close button, or whose window is gone, no longer
+        // counts as armed.
+        let prompt_visible = self
+            .quit_prompt
+            .and_then(|window_id| self.windows.get(&window_id))
+            .is_some_and(|window| window.message_buffer.is_queued(&quit_message()));
+        if !prompt_visible {
+            self.cancel_quit();
+        }
+
+        match self.quit_confirm.request(Instant::now()) {
+            QuitDecision::Exit => event_loop.exit(),
+            QuitDecision::Arm => {
+                let window_id = self
+                    .windows
+                    .iter()
+                    .find(|(_, window)| window.is_focused())
+                    .or_else(|| self.windows.iter().next())
+                    .map(|(window_id, _)| *window_id);
+                let Some(window_id) = window_id else {
+                    event_loop.exit();
+                    return;
+                };
+
+                self.quit_prompt = Some(window_id);
+                let timer_id = TimerId::new(Topic::QuitConfirm, window_id);
+                self.scheduler.unschedule(timer_id);
+                let timeout = Event::new(EventType::QuitConfirmTimeout, window_id);
+                self.scheduler.schedule(timeout, QUIT_CONFIRM_TIMEOUT, false, timer_id);
+                if let Some(window) = self.windows.get_mut(&window_id) {
+                    window.show_message(quit_message());
+                }
+            },
+        }
+    }
+
+    /// Disarm the quit confirmation and remove its prompt.
+    fn cancel_quit(&mut self) {
+        self.quit_confirm.cancel();
+        if let Some(window_id) = self.quit_prompt.take() {
+            self.scheduler.unschedule(TimerId::new(Topic::QuitConfirm, window_id));
+            if let Some(window) = self.windows.get_mut(&window_id) {
+                window.remove_message_target(QUIT_CONFIRM_TARGET);
+            }
+        }
     }
 
     /// Create a new terminal window.
@@ -226,6 +297,21 @@ impl Processor {
                 | WindowEvent::Moved(_)
         )
     }
+}
+
+/// Prompt shown in the focused window while a quit request is armed.
+fn quit_message() -> Message {
+    #[cfg(target_os = "macos")]
+    let key = "Cmd+Q";
+    #[cfg(not(target_os = "macos"))]
+    let key = "the quit key";
+    let secs = QUIT_CONFIRM_TIMEOUT.as_secs();
+    let text = format!(
+        "Quit Alacritty? Press {key} again within {secs} seconds to confirm, Esc to cancel."
+    );
+    let mut message = Message::new(text, MessageType::Warning);
+    message.set_target(QUIT_CONFIRM_TARGET.into());
+    message
 }
 
 impl ApplicationHandler<Event> for Processor {
@@ -400,6 +486,8 @@ impl ApplicationHandler<Event> for Processor {
             // Shutdown all windows.
             #[cfg(unix)]
             (EventType::Shutdown, _) => event_loop.exit(),
+            (EventType::QuitRequested, _) => self.request_quit(event_loop),
+            (EventType::QuitConfirmTimeout, _) => self.cancel_quit(),
             // Process events affecting all windows.
             (payload, None) => {
                 let event = WinitEvent::UserEvent(Event::new(payload, None));
@@ -579,6 +667,10 @@ pub enum EventType {
     #[cfg(unix)]
     Shutdown,
     Frame,
+    /// Quit the application, asking first when `window.confirm_quit` is set.
+    QuitRequested,
+    /// The quit confirmation prompt timed out.
+    QuitConfirmTimeout,
 }
 
 impl From<TerminalEvent> for EventType {
@@ -936,6 +1028,10 @@ impl<'a, N: Notify + 'a, T: EventListener> input::ActionContext<T> for ActionCon
         }
 
         let _ = self.event_proxy.send_event(Event::new(EventType::CreateWindow(options), None));
+    }
+
+    fn request_quit(&mut self) {
+        let _ = self.event_proxy.send_event(Event::new(EventType::QuitRequested, None));
     }
 
     #[cfg(windows)]
@@ -1997,6 +2093,8 @@ impl input::Processor<EventProxy, ActionContext<'_, Notifier, EventProxy>> {
                 EventType::Message(_)
                 | EventType::ConfigReload(_)
                 | EventType::CreateWindow(_)
+                | EventType::QuitRequested
+                | EventType::QuitConfirmTimeout
                 | EventType::Frame => (),
             },
             WinitEvent::WindowEvent { event, .. } => {

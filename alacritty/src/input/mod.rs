@@ -105,6 +105,7 @@ pub trait ActionContext<T: EventListener> {
     fn terminal_mut(&mut self) -> &mut Term<T>;
     fn pane_command(&mut self, _command: PaneCommand) {}
     fn spawn_new_instance(&mut self) {}
+    fn request_quit(&mut self) {}
     #[cfg(target_os = "macos")]
     fn create_new_window(&mut self, _tabbing_id: Option<String>) {}
     #[cfg(not(target_os = "macos"))]
@@ -377,6 +378,7 @@ impl<T: EventListener> Execute<T> for Action {
                 ctx.window().hold = false;
                 ctx.terminal_mut().exit();
             },
+            Action::QuitApplication => ctx.request_quit(),
             Action::IncreaseFontSize => ctx.change_font_size(FONT_SIZE_STEP),
             Action::DecreaseFontSize => ctx.change_font_size(-FONT_SIZE_STEP),
             Action::ResetFontSize => ctx.reset_font_size(),

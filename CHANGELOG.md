@@ -33,6 +33,7 @@ Notable changes to the `alacritty_terminal` crate are documented in its
 - Vi-mode y/Shift+Y use `Yank` to copy, clear selection and leave vi mode
 - Disable cell-size window resize increments while split; restore for the last pane
 - Default `window.startup_mode` is now `Fullscreen` (first window only on macOS); Cmd+Enter toggles native fullscreen instead of simple fullscreen
+- macOS Cmd+Q and the Quit menu item ask for confirmation (`window.confirm_quit`, default true); new `QuitApplication` action
 - Reverted: macOS Cmd+N and IPC create-window follow the system tabbing preference again (Phase 8 removed)
 
 ### Fixed
