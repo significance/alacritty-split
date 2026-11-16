@@ -37,6 +37,7 @@ pub enum Topic {
     BlinkCursor,
     BlinkTimeout,
     Frame,
+    QuitConfirm,
 }
 
 /// Event scheduled to be emitted at a specific time.
