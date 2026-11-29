@@ -2,8 +2,10 @@
 
 ## Changes
 
-- `window.startup_mode` defaults to `Fullscreen` (upstream: `Windowed`). Setting
-  `startup_mode = "Windowed"` restores upstream behaviour.
+- `window.startup_mode` defaults to `Fullscreen` on macOS only (upstream, and this fork
+  on other platforms: `Windowed`). The default is selected with `cfg_attr(target_os =
+  "macos")` on the enum variant. Setting `startup_mode = "Windowed"` restores upstream
+  behaviour on macOS.
 - On macOS the startup mode is applied to the first window of the process only.
   Cmd+N, Cmd+T and IPC `create-window` windows open windowed, so with the system
   default "Prefer tabs: in full screen" they join the fullscreen window as tabs in the

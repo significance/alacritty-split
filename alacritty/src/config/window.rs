@@ -177,10 +177,12 @@ impl Default for Identity {
 
 #[derive(ConfigDeserialize, Serialize, Default, Debug, Copy, Clone, PartialEq, Eq)]
 pub enum StartupMode {
+    /// Upstream default, kept on every platform except macOS.
+    #[cfg_attr(not(target_os = "macos"), default)]
     Windowed,
     Maximized,
-    /// Fork default: native macOS fullscreen Space (upstream defaults to `Windowed`).
-    #[default]
+    /// Fork default on macOS only: a native fullscreen Space (upstream defaults to `Windowed`).
+    #[cfg_attr(target_os = "macos", default)]
     Fullscreen,
     SimpleFullscreen,
 }
@@ -344,6 +346,7 @@ mod tests {
         assert_eq!(parsed.padding(1.), (0., 0.));
     }
 
+    #[cfg(target_os = "macos")]
     #[test]
     fn default_startup_mode_is_native_fullscreen() {
         let config = WindowConfig::default();
@@ -351,6 +354,14 @@ mod tests {
         assert_eq!(config.fullscreen(), Some(Fullscreen::Borderless(None)));
         let parsed: WindowConfig = toml::from_str("startup_mode = \"Windowed\"").unwrap();
         assert_eq!(parsed.fullscreen(), None);
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    #[test]
+    fn default_startup_mode_is_windowed_off_macos() {
+        let config = WindowConfig::default();
+        assert_eq!(config.startup_mode, StartupMode::Windowed);
+        assert_eq!(config.fullscreen(), None);
     }
 
     #[test]

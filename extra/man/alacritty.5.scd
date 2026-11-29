@@ -167,7 +167,7 @@ This section documents the *[window]* table of the configuration file.
 	Only the first window of a process uses this mode on macOS; later windows open
 	windowed so macOS can tab them into it.
 
-	Default: _"Fullscreen"_ (this fork; upstream Alacritty defaults to _"Windowed"_)
+	Default: _"Fullscreen"_ on macOS (this fork), _"Windowed"_ elsewhere and upstream
 
 *title* = _"<string>"_
 
